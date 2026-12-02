@@ -605,12 +605,11 @@ async function seed() {
       for (const menu of rest.menus) {
         // Insert menu
         const menuRes = await client.query(
-          `INSERT INTO menus (restaurant_id, upload_type, raw_menu_text, name)
-           VALUES ($1, $2, $3, $4)
+          `INSERT INTO menus (restaurant_id, upload_type, raw_menu_text)
+           VALUES ($1, $2, $3)
            RETURNING id`,
           [restaurantId, 'text',
-           JSON.stringify(menu.items.map(i => `${i.name} - ${i.description || ''}. £${i.price}`).join('\n')),
-           menu.name]
+           JSON.stringify(menu.items.map(i => `${i.name} - ${i.description || ''}. £${i.price}`).join('\n'))]
         );
         const menuId = menuRes.rows[0].id;
         console.log(`  Menu: ${menu.name} (${menuId})`);
