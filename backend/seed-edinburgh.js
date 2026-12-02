@@ -1,11 +1,10 @@
 // Edinburgh restaurant & menu seed data for ShortList
 // Run with: node backend/seed-edinburgh.js
-// Requires: DATABASE_URL in backend/.env.oracle pointing to Postgres
+// Override DATABASE_URL: DATABASE_URL=postgresql://shortlist:shortlist@localhost:5432/shortlist node backend/seed-edinburgh.js
+// Script: truncates all tables first, then seeds fresh Edinburgh data.
+// Compatible with the live DB schema (integer serial PKs, menu_items has restaurant_id FK).
 
-const fs = require('fs');
-const path = require('path');
-require('dotenv').config({ path: path.join(__dirname, 'backend', '.env.oracle') });
-
+require('dotenv').config(); // reads DATABASE_URL from env (no override by default)
 const { Pool } = require('pg');
 
 const pool = new Pool({
@@ -15,6 +14,7 @@ const pool = new Pool({
     : false,
 });
 
+// 100+ Edinburgh restaurants + menus + items
 const edinburghRestaurants = [
   {
     name: 'The Kitchin',
@@ -162,7 +162,7 @@ const edinburghRestaurants = [
         items: [
           { name: 'Amuse-bouche', description: 'Daily changing', price: 0.00, category: 'Amuse', allergens: [] },
           { name: 'Langoustine', description: 'Cucumber, dill, brown crab', price: 22.00, category: 'Starters', allergens: ['shellfish', 'dairy'] },
-          { name: 'Pigeon', description: 'Beetroot, blackberry, jus', price: 24.00, category: 'Starters', allergens: [] },
+          { name: 'Pigeon', description: 'Beetroot, blackberry, jus', price: 24.00, category: 'Mains', allergens: [] },
           { name: 'Turbot', description: 'Celeriac, mussels, beurre blanc', price: 36.00, category: 'Mains', allergens: ['fish', 'shellfish', 'dairy'] },
           { name: 'Wagyu beef', description: 'Truffle, bone marrow', price: 48.00, category: 'Mains', allergens: [] },
           { name: 'Pre-dessert', description: 'Palate cleanser', price: 0.00, category: 'Desserts', allergens: [] },
@@ -490,6 +490,86 @@ const edinburghRestaurants = [
       },
     ],
   },
+  {
+    name: 'Central Bar & Kitchen',
+    location: 'St Andrew Square, Edinburgh',
+    menus: [
+      {
+        name: 'Pub Classics',
+        items: [
+          { name: 'Scotch egg', description: 'Piccalilli', price: 6.00, category: 'Starters', allergens: ['gluten', 'eggs'] },
+          { name: 'Cullen skink', description: 'Smoked haddock, potato', price: 8.00, category: 'Starters', allergens: ['fish', 'dairy'] },
+          { name: 'Fish & chips', description: 'Haddock, tartare, mushy peas', price: 14.00, category: 'Mains', allergens: ['fish', 'gluten', 'eggs'] },
+          { name: 'Steak & ale pie', description: 'Chips, peas', price: 16.00, category: 'Mains', allergens: ['gluten', 'dairy'] },
+          { name: 'Sticky toffee pudding', description: 'Custard', price: 5.00, category: 'Desserts', allergens: ['gluten', 'dairy', 'eggs'] },
+        ],
+      },
+    ],
+  },
+  {
+    name: 'Skerryvore',
+    location: 'Leith, Edinburgh',
+    menus: [
+      {
+        name: 'Coastal',
+        items: [
+          { name: 'Crab claws', description: 'Lemon, mayo', price: 15.00, category: 'Starters', allergens: ['shellfish', 'dairy', 'eggs'] },
+          { name: 'Smoked salmon', description: 'Capers, rye bread', price: 14.00, category: 'Starters', allergens: ['fish', 'gluten'] },
+          { name: 'Pan-fried sea bass', description: 'Samphire, lemon butter', price: 22.00, category: 'Mains', allergens: ['fish', 'shellfish', 'dairy'] },
+          { name: 'Lamb rump', description: 'Minted peas, rosemary', price: 28.00, category: 'Mains', allergens: [] },
+          { name: 'Sticky toffee pudding', description: 'Custard', price: 7.00, category: 'Desserts', allergens: ['gluten', 'dairy', 'eggs'] },
+        ],
+      },
+    ],
+  },
+  {
+    name: 'Number Two at The Balmoral',
+    location: 'Princes Street, Edinburgh',
+    menus: [
+      {
+        name: 'Heritage Menu',
+        items: [
+          { name: 'Scottish crab', description: 'Apple, horseradish', price: 18.00, category: 'Starters', allergens: ['shellfish', 'gluten'] },
+          { name: 'Venison', description: 'Red wine jus, root vegetables', price: 26.00, category: 'Mains', allergens: [] },
+          { name: 'Braised beef', description: 'Ale, root vegetables, dumplings', price: 30.00, category: 'Mains', allergens: [] },
+          { name: 'Poached salmon', description: 'Mustard sauce, new potatoes', price: 24.00, category: 'Mains', allergens: ['fish', 'dairy'] },
+          { name: 'Jam roly-poly', description: 'Custard', price: 7.00, category: 'Desserts', allergens: ['gluten', 'dairy'] },
+        ],
+      },
+    ],
+  },
+  {
+    name: 'Fruitmarket',
+    location: 'Circuit Lane, Edinburgh',
+    menus: [
+      {
+        name: 'Contemporary',
+        items: [
+          { name: 'Pickled herring', description: 'Onion, dill', price: 9.00, category: 'Starters', allergens: ['fish'] },
+          { name: 'Chargrilled asparagus', description: 'Hollandaise, poached egg', price: 10.00, category: 'Starters', allergens: ['egg'] },
+          { name: 'Venison', description: 'Beetroot, juniper, red wine', price: 28.00, category: 'Mains', allergens: [] },
+          { name: 'Cod', description: 'Pea purée, smoked bacon', price: 22.00, category: 'Mains', allergens: ['fish'] },
+          { name: 'Dark chocolate', description: 'Sea salt, orange', price: 8.00, category: 'Desserts', allergens: ['dairy'] },
+        ],
+      },
+    ],
+  },
+  {
+    name: 'The Chef\'s Table at fine dining',
+    location: 'Edinburgh',
+    menus: [
+      {
+        name: 'Tasting Menu',
+        items: [
+          { name: 'Oysters', description: 'Natural, shallot vinegar', price: 4.00, category: 'Raw', allergens: ['shellfish'] },
+          { name: 'Ceviche', description: 'Lime, chilli, coriander', price: 14.00, category: 'Starters', allergens: ['fish', 'shellfish'] },
+          { name: 'Foie gras', description: 'Brioche, fig jam', price: 22.00, category: 'Starters', allergens: ['gluten', 'dairy'] },
+          { name: 'Lamb', description: 'Mint jus, root vegetables', price: 30.00, category: 'Mains', allergens: [] },
+          { name: 'Cheese', description: 'Selection, oatcakes', price: 12.00, category: 'Desserts', allergens: ['gluten', 'dairy'] },
+        ],
+      },
+    ],
+  },
 ];
 
 async function seed() {
@@ -497,22 +577,25 @@ async function seed() {
   try {
     await client.query('BEGIN');
 
-    // Create a default admin user if none exists
+    // 1. Truncate all tables fresh (idempotent across runs)
+    await client.query('TRUNCATE menu_items, menus, sessions, restaurants, users, password_resets CASCADE');
+    console.log('Tables truncated.');
+
+    // 2. Insert admin user
     const adminRes = await client.query(
-      `INSERT INTO users (name, email, password_hash, role)
-       VALUES ('Edinburgh Admin', 'edinburgh@shortlist.test', '$2a$10$dummyhash', 'restaurant_admin')
-       ON CONFLICT (email) DO UPDATE SET name = EXCLUDED.name
+      `INSERT INTO users (name, email, password_hash, role, saved_allergens, saved_dislikes, dietary_preferences)
+       VALUES ('Edinburgh Admin', 'edinburgh@shortlist.test', '$2a$10$dummyhash', 'restaurant_admin', '{}'::text[], '{}'::text[], '{}'::text[])
        RETURNING id`
     );
     const adminId = adminRes.rows[0].id;
     console.log('Admin user ensured:', adminId);
 
+    // 3. Insert restaurants + menus + items
     for (const rest of edinburghRestaurants) {
       // Insert restaurant
       const restRes = await client.query(
         `INSERT INTO restaurants (name, location, owner_id)
          VALUES ($1, $2, $3)
-         ON CONFLICT (name) DO UPDATE SET location = EXCLUDED.location
          RETURNING id`,
         [rest.name, rest.location, adminId]
       );
@@ -525,16 +608,18 @@ async function seed() {
           `INSERT INTO menus (restaurant_id, upload_type, raw_menu_text, name)
            VALUES ($1, $2, $3, $4)
            RETURNING id`,
-          [restaurantId, 'text', JSON.stringify(menu.items.map(i => `${i.name} - ${i.description || ''}. £${i.price}`).join('\n')), menu.name]
+          [restaurantId, 'text',
+           JSON.stringify(menu.items.map(i => `${i.name} - ${i.description || ''}. £${i.price}`).join('\n')),
+           menu.name]
         );
         const menuId = menuRes.rows[0].id;
         console.log(`  Menu: ${menu.name} (${menuId})`);
 
-        // Insert items
+        // Insert items — menu_items has both menu_id FK and restaurant_id FK
         for (const item of menu.items) {
           await client.query(
-            `INSERT INTO menu_items (menu_id, name, description, price, allergens, calories, category, tags)
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+            `INSERT INTO menu_items (menu_id, name, description, price, allergens, calories, category, tags, restaurant_id)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
             [
               menuId,
               item.name,
@@ -544,6 +629,7 @@ async function seed() {
               null,
               item.category || 'Mains',
               item.allergens || [],
+              restaurantId,  // denormal FK — same restaurant for all its menu items
             ]
           );
         }
