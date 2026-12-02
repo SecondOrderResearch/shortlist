@@ -15,7 +15,11 @@ function signToken(user) {
 
 // GET /api/admin/restaurants
 router.get('/restaurants', async (req, res) => {
-  const result = await pool.query('SELECT id, name, location, owner_id FROM restaurants ORDER BY name ASC', []);
+  const ownerId = req.adminUser?.sub;
+  const result = await pool.query(
+    'SELECT id, name, location, owner_id FROM restaurants WHERE owner_id = $1 ORDER BY name ASC',
+    [ownerId]
+  );
   if (!result.rowCount) return res.status(404).json({ error: 'No restaurants found' });
   res.json(result.rows);
 });

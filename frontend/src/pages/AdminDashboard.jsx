@@ -8,7 +8,8 @@ export default function AdminDashboard() {
   const [selectedRestaurant, setSelectedRestaurant] = useState(null);
   const [menus, setMenus] = useState([]);
   const [items, setItems] = useState([]);
-  const [metrics, setMetrics] = useState({});
+  const [metrics, setMetrics] = useState([]);
+  const mMetrics = Object.fromEntries((metrics || []).map(m => [String(m.id), m]));
   const [loading, setLoading] = useState(false);
 
   const base = import.meta.env.VITE_API_BASE_URL || '';
@@ -37,24 +38,41 @@ export default function AdminDashboard() {
     fetchRestaurants();
   }, []);
 
+  // Auto-select the first owned restaurant once the list loads
+  useEffect(() => {
+    if (restaurants.length > 0 && !selectedRestaurant) {
+      selectRestaurant(restaurants[0]);
+    }
+  }, [restaurants, selectedRestaurant]);
+
   const selectRestaurant = async (restaurant) => {
     setSelectedRestaurant(restaurant);
     setMenus([]);
     setItems([]);
-    setMetrics({});
+    setMetrics([]);
     setLoading(true);
 
     try {
       const token = localStorage.getItem('token');
-      const res = await fetch(`${base}/api/admin/restaurants/${restaurant.id}/menus`, {
+      const menusRes = await fetch(`${base}/api/admin/restaurants/${restaurant.id}/menus`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
-      if (res.ok) {
-        const data = await res.json();
+      if (menusRes.ok) {
+        const data = await menusRes.json();
         setMenus(data);
+        const itemFetches = data.map(menu =>
+          fetch(`${base}/api/admin/menus/${menu.id}/items`, {
+            headers: { 'Authorization': `Bearer ${token}` }
+          }).then(r => r.ok ? r.json() : [])
+        );
+        const itemsByMenu = await Promise.all(itemFetches);
+        setItems(itemsByMenu.flat());
       }
+      await fetchMetrics(restaurant.id);
     } catch (e) {
       setMenus([]);
+      setItems([]);
+      setMetrics([]);
     } finally {
       setLoading(false);
     }
@@ -62,7 +80,6 @@ export default function AdminDashboard() {
 
   const selectMenu = async (menu) => {
     setItems([]);
-    setMetrics({});
     setLoading(true);
 
     try {
@@ -82,7 +99,6 @@ export default function AdminDashboard() {
   };
 
   const fetchMetrics = async (restaurantId) => {
-    setLoading(true);
     try {
       const token = localStorage.getItem('token');
       const res = await fetch(`${base}/api/admin/metrics/${restaurantId}`, {
@@ -90,14 +106,12 @@ export default function AdminDashboard() {
       });
       if (res.ok) {
         const data = await res.json();
-        setMetrics(data);
+        setMetrics(data || []);
       } else {
-        setMetrics({});
+        setMetrics([]);
       }
     } catch (e) {
-      setMetrics({});
-    } finally {
-      setLoading(false);
+      setMetrics([]);
     }
   };
 
@@ -123,6 +137,21 @@ export default function AdminDashboard() {
 
       {selectedRestaurant && (
         <div className="mt-8">
+          <div className="mb-4">
+            <label className="block text-sm font-medium text-gray-700 mb-1">Restaurant</label>
+            <select
+              value={selectedRestaurant.id}
+              onChange={(e) => {
+                const r = restaurants.find(r => r.id === Number(e.target.value));
+                if (r) selectRestaurant(r);
+              }}
+              className="border rounded px-3 py-2 text-sm w-full max-w-md"
+            >
+              {restaurants.map(r => (
+                <option key={r.id} value={r.id}>{r.name}</option>
+              ))}
+            </select>
+          </div>
           <h2 className="text-xl font-semibold mb-4">
             Restaurant: {selectedRestaurant.name}
           </h2>
@@ -153,6 +182,18 @@ export default function AdminDashboard() {
           {items.length > 0 && (
             <div className="mt-8">
               <h2 className="text-xl font-semibold mb-4">Menu Items</h2>
+              <div className="flex items-center gap-4 mb-4 text-sm text-gray-600">
+                <span>Views: {m ? m.totalViews : 0}</span>
+                <span className="flex items-center">
+                  <span className="badge bg-green-600 text-white mr-1">{m ? m.shortlisted : 0}</span>
+                  <span className="badge bg-red-600 text-white mr-1">{m ? m.removed : 0}</span>
+                  <span className="badge bg-blue-600 text-white mr-1">{m ? m.filtered : 0}</span>
+                  <span className="badge bg-purple-600 text-white">{m ? m.finalChoice : 0}</span>
+                </span>
+              </div>
+              <div className="text-xs text-gray-500 mb-4">
+                Green = Shortlisted · Red = Removed · Blue = Allergen-filtered · Purple = Final choice
+              </div>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                 {items.map(item => (
                   <div key={item.id} className="border rounded-lg p-4 bg-white">
@@ -163,11 +204,18 @@ export default function AdminDashboard() {
                       Allergens: {item.allergens?.join(', ') || '—'}
                     </p>
                     <div className="mt-2 text-sm text-gray-500">
-                      <span>Views: {metrics.totalViews}</span>
-                      <span className="ml-2 badge bg-green-600">{metrics.shortlisted}</span>
-                      <span className="ml-2 badge bg-red-600">{metrics.removed}</span>
-                      <span className="ml-2 badge bg-blue-600">{metrics.filtered}</span>
-                      <span className="ml-2 badge bg-purple-600">{metrics.finalChoice}</span>
+                      {(() => {
+                        const m = mMetrics[item.id];
+                        return (
+                          <>
+                            <span>Views: {m ? m.totalViews : 0}</span>
+                            <span className="ml-2 badge bg-green-600 text-white">{m ? m.shortlisted : 0}</span>
+                            <span className="ml-2 badge bg-red-600 text-white">{m ? m.removed : 0}</span>
+                            <span className="ml-2 badge bg-blue-600 text-white">{m ? m.filtered : 0}</span>
+                            <span className="ml-2 badge bg-purple-600 text-white">{m ? m.finalChoice : 0}</span>
+                          </>
+                        );
+                      })()}
                     </div>
                   </div>
                 ))}

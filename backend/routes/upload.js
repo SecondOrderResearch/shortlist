@@ -78,16 +78,30 @@ function parseMenuText(raw) {
   return items;
 }
 
-// POST /api/upload — ingest a menu (text/PDF text/image OCR text)
+// POST /api/upload — ingest a menu (text, URL to menu page, or base64 image OCR text)
 router.post('/', async (req, res) => {
-  const { restaurantId, uploadType, rawText } = req.body || {};
-  if (!rawText || !restaurantId) {
-    return res.status(400).json({ error: 'restaurantId and rawText required' });
+  const { restaurantId, uploadType, rawText, rawUrl } = req.body || {};
+  let text = rawText;
+
+  // If rawUrl provided, fetch menu text from URL (e.g. menu site page)
+  if (rawUrl) {
+    try {
+      const resp = await fetch(rawUrl);
+      const html = await resp.text();
+      // Extract text content from HTML — strip tags for demo; real OCR would be more involved
+      text = html.replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/\s+/g, ' ').trim();
+    } catch (e) {
+      return res.status(400).json({ error: 'Failed to fetch menu from URL' });
+    }
+  }
+
+  if (!text || !restaurantId) {
+    return res.status(400).json({ error: 'restaurantId and rawText (or rawUrl) required' });
   }
 
   const menuResult = await pool.query(
     'INSERT INTO menus (restaurant_id, upload_type, raw_menu_text) VALUES ($1,$2,$3) RETURNING id',
-    [restaurantId, uploadType || 'text', rawText]
+    [restaurantId, uploadType || 'text', text]
   );
   const menuId = menuResult.rows[0].id;
 

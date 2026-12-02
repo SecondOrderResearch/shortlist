@@ -23,8 +23,9 @@ CREATE TABLE IF NOT EXISTS restaurants (
 CREATE TABLE IF NOT EXISTS menus (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   restaurant_id UUID REFERENCES restaurants(id) ON DELETE CASCADE,
-  upload_type TEXT CHECK (upload_type IN ('image','pdf','text')),
+  upload_type TEXT CHECK (upload_type IN ('image','pdf','text','url')),
   raw_menu_text TEXT,
+  raw_url TEXT,
   created_at TIMESTAMPTZ DEFAULT now()
 );
 
